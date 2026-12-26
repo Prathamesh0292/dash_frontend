@@ -16,7 +16,7 @@ describe('TaskForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('submits valid task data with selected status and priority', async () => {
+  it('submits valid TaskRequest payload matching backend DTO', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
@@ -26,7 +26,6 @@ describe('TaskForm', () => {
     await user.type(screen.getByLabelText(/description/i), 'Multi-stage production build');
     await user.selectOptions(screen.getByLabelText(/status/i), 'IN_PROGRESS');
     await user.selectOptions(screen.getByLabelText(/priority/i), 'HIGH');
-    await user.type(screen.getByLabelText(/assignee/i), 'Prathamesh');
 
     await user.click(screen.getByRole('button', { name: /create task/i }));
 
@@ -36,7 +35,6 @@ describe('TaskForm', () => {
       status: 'IN_PROGRESS',
       priority: 'HIGH',
       dueDate: null,
-      assignee: 'Prathamesh',
     });
   });
 
@@ -48,7 +46,6 @@ describe('TaskForm', () => {
       status: 'COMPLETED',
       priority: 'LOW',
       dueDate: '2026-12-28',
-      assignee: 'Alex',
     };
 
     render(

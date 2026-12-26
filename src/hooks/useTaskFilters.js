@@ -50,7 +50,6 @@ export function useTaskFilters(tasks = [], initialOverrides = {}) {
         const haystack = [
           task.title,
           task.description,
-          task.assignee,
           task.status,
           task.priority,
         ]

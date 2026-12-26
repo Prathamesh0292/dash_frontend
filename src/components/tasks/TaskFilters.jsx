@@ -26,7 +26,7 @@ export function TaskFilters({
             type="search"
             value={filters.search}
             onChange={(e) => onChange('search', e.target.value)}
-            placeholder="Search by title, description, or assignee..."
+            placeholder="Search by title or description..."
             aria-label="Search tasks"
             className="block w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />

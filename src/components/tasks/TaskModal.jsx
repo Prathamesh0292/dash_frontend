@@ -11,7 +11,7 @@ export function TaskModal({ isOpen, task = null, onClose, onSubmit, submitting =
       title={isEditing ? 'Edit Task' : 'Create New Task'}
       subtitle={
         isEditing
-          ? 'Update task details, status, priority, or assignee.'
+          ? 'Update task details, status, priority, or due date.'
           : 'Add a new task to your workspace.'
       }
       size="lg"

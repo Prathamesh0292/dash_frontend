@@ -66,8 +66,7 @@ describe('DashboardPage', () => {
           status: 'COMPLETED',
           priority: 'HIGH',
           dueDate: '2026-12-29',
-          assignee: 'Alex',
-          updatedAt: '2026-12-26T10:00:00Z',
+          updatedAt: '2026-12-26T10:00:00',
         },
         {
           id: 2,
@@ -75,8 +74,7 @@ describe('DashboardPage', () => {
           status: 'IN_PROGRESS',
           priority: 'MEDIUM',
           dueDate: '2026-12-30',
-          assignee: 'Sam',
-          updatedAt: '2026-12-26T11:00:00Z',
+          updatedAt: '2026-12-26T11:00:00',
         },
       ],
       stats: {
