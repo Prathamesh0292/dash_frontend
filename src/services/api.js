@@ -21,6 +21,12 @@ export function extractErrorMessage(error) {
     if (error.response) {
       const data = error.response.data;
       if (typeof data === 'string' && data.trim()) return data;
+      if (data?.validationErrors && typeof data.validationErrors === 'object') {
+        const messages = Object.entries(data.validationErrors)
+          .map(([field, msg]) => `${field}: ${msg}`)
+          .filter(Boolean);
+        if (messages.length > 0) return messages.join(', ');
+      }
       if (data?.message) return data.message;
       if (data?.error) return data.error;
       if (Array.isArray(data?.errors) && data.errors.length > 0) {

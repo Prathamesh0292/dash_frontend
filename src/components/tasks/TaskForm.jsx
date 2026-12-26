@@ -15,7 +15,6 @@ function buildInitialState(task) {
     status: task?.status ?? TASK_STATUS.PENDING,
     priority: task?.priority ?? TASK_PRIORITY.MEDIUM,
     dueDate: toDateInputValue(task?.dueDate),
-    assignee: task?.assignee ?? '',
   };
 }
 
@@ -40,14 +39,12 @@ export function TaskForm({ initialTask = null, onSubmit, onCancel, submitting = 
     const nextErrors = {};
     if (!form.title.trim()) {
       nextErrors.title = 'Task title is required.';
-    } else if (form.title.trim().length < 3) {
-      nextErrors.title = 'Title must be at least 3 characters long.';
-    } else if (form.title.trim().length > 120) {
-      nextErrors.title = 'Title cannot exceed 120 characters.';
+    } else if (form.title.trim().length > 150) {
+      nextErrors.title = 'Title must not exceed 150 characters.';
     }
 
-    if (form.description.length > 1000) {
-      nextErrors.description = 'Description cannot exceed 1000 characters.';
+    if (form.description.length > 2000) {
+      nextErrors.description = 'Description must not exceed 2000 characters.';
     }
 
     setErrors(nextErrors);
@@ -61,11 +58,10 @@ export function TaskForm({ initialTask = null, onSubmit, onCancel, submitting = 
     try {
       await onSubmit({
         title: form.title.trim(),
-        description: form.description.trim(),
+        description: form.description.trim() || null,
         status: form.status,
         priority: form.priority,
         dueDate: form.dueDate || null,
-        assignee: form.assignee.trim() || null,
       });
     } catch (err) {
       setSubmitError(err?.userMessage || err?.message || 'Failed to save task.');
@@ -122,7 +118,7 @@ export function TaskForm({ initialTask = null, onSubmit, onCancel, submitting = 
         />
         <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
           <span>{errors.description && <span className="text-rose-600">{errors.description}</span>}</span>
-          <span>{form.description.length}/1000</span>
+          <span>{form.description.length}/2000</span>
         </div>
       </div>
 
@@ -168,37 +164,19 @@ export function TaskForm({ initialTask = null, onSubmit, onCancel, submitting = 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="task-dueDate" className="block text-sm font-medium text-slate-700">
-            Due Date
-          </label>
-          <input
-            id="task-dueDate"
-            name="dueDate"
-            type="date"
-            value={form.dueDate}
-            onChange={(e) => handleChange('dueDate', e.target.value)}
-            disabled={submitting}
-            className={inputBase}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="task-assignee" className="block text-sm font-medium text-slate-700">
-            Assignee
-          </label>
-          <input
-            id="task-assignee"
-            name="assignee"
-            type="text"
-            value={form.assignee}
-            onChange={(e) => handleChange('assignee', e.target.value)}
-            placeholder="e.g., Alex Morgan"
-            disabled={submitting}
-            className={inputBase}
-          />
-        </div>
+      <div>
+        <label htmlFor="task-dueDate" className="block text-sm font-medium text-slate-700">
+          Due Date
+        </label>
+        <input
+          id="task-dueDate"
+          name="dueDate"
+          type="date"
+          value={form.dueDate}
+          onChange={(e) => handleChange('dueDate', e.target.value)}
+          disabled={submitting}
+          className={inputBase}
+        />
       </div>
 
       <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">

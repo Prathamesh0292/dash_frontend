@@ -14,8 +14,7 @@ const sampleTasks = [
     status: 'PENDING',
     priority: 'HIGH',
     dueDate: '2026-12-28',
-    assignee: 'Maya',
-    updatedAt: '2026-12-26T09:00:00Z',
+    updatedAt: '2026-12-26T09:00:00',
   },
   {
     id: 2,
@@ -24,8 +23,7 @@ const sampleTasks = [
     status: 'COMPLETED',
     priority: 'LOW',
     dueDate: '2026-12-30',
-    assignee: 'Leo',
-    updatedAt: '2026-12-26T10:00:00Z',
+    updatedAt: '2026-12-26T10:00:00',
   },
 ];
 

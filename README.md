@@ -35,18 +35,19 @@ src/
 
 ## Expected Backend REST API Contract
 
-The frontend communicates with a Spring Boot backend configured via `VITE_API_BASE_URL` (defaults to `http://localhost:8080`):
+The frontend is mapped to the `dash_backend` Spring Boot REST API configured via `VITE_API_BASE_URL` (defaults to `http://localhost:8080`):
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/tasks` | Retrieve all tasks (supports plain array or Spring `Page` response) |
+| `GET` | `/api/tasks` | Retrieve all tasks (supports optional `status`, `priority`, and `search` query params) |
+| `GET` | `/api/tasks/stats` | Retrieve aggregated dashboard statistics (`TaskStatsResponse`) |
 | `GET` | `/api/tasks/{id}` | Retrieve a single task by ID |
-| `POST` | `/api/tasks` | Create a new task |
-| `PUT` | `/api/tasks/{id}` | Update an existing task |
-| `PATCH` | `/api/tasks/{id}/status` | Update task status (falls back to `PUT /api/tasks/{id}` on `404`/`405`) |
-| `DELETE` | `/api/tasks/{id}` | Delete a task |
+| `POST` | `/api/tasks` | Create a new task (`TaskRequest`) |
+| `PUT` | `/api/tasks/{id}` | Update an existing task (`TaskRequest`) |
+| `PATCH` | `/api/tasks/{id}/status` | Update task status (`{ "status": "PENDING \| IN_PROGRESS \| COMPLETED" }`) |
+| `DELETE` | `/api/tasks/{id}` | Delete a task (`204 No Content`) |
 
-Example task JSON payload:
+Example `TaskResponse` JSON payload:
 
 ```json
 {
@@ -56,13 +57,30 @@ Example task JSON payload:
   "status": "IN_PROGRESS",
   "priority": "HIGH",
   "dueDate": "2026-12-31",
-  "assignee": "Alex Morgan",
-  "createdAt": "2026-12-20T10:00:00Z",
-  "updatedAt": "2026-12-22T14:30:00Z"
+  "createdAt": "2026-12-20T10:00:00",
+  "updatedAt": "2026-12-22T14:30:00"
 }
 ```
 
-> Make sure your Spring Boot backend enables CORS for the frontend origin (e.g., `http://localhost:5173` during development or your deployed Nginx origin).
+Example `TaskStatsResponse` JSON payload (`GET /api/tasks/stats`):
+
+```json
+{
+  "totalTasks": 10,
+  "pendingTasks": 3,
+  "inProgressTasks": 2,
+  "completedTasks": 5,
+  "overdueTasks": 1,
+  "highPriorityTasks": 4,
+  "mediumPriorityTasks": 4,
+  "lowPriorityTasks": 2,
+  "completionRate": 50.0
+}
+```
+
+Validation rules match `TaskRequest`: `title` is required (max `150` chars), `description` is optional (max `2000` chars). Backend `validationErrors` maps from `ErrorResponse` are parsed and displayed directly in error banners and forms.
+
+> `dash_backend` enables CORS by default for `http://localhost:3000` (Docker Nginx) and `http://localhost:5173` (Vite dev server).
 
 ## Local Development Setup
 

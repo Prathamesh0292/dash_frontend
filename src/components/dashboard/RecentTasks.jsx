@@ -58,7 +58,6 @@ export function RecentTasks({ tasks }) {
                         {formatDate(task.dueDate)}
                         {overdue && ' (Overdue)'}
                       </span>
-                      {task.assignee && <span>Assigned to {task.assignee}</span>}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
