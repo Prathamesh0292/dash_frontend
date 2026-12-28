@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Plus, SearchX } from 'lucide-react';
 import { useTasks } from '../hooks/useTasks';
@@ -44,9 +44,15 @@ export function TasksPage() {
   const [deletingTask, setDeletingTask] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
+  const handleFilterChange = (key, value) => {
+    updateFilter(key, value);
     setCurrentPage(1);
-  }, [filters.search, filters.status, filters.priority, filters.sortBy]);
+  };
+
+  const handleResetFilters = () => {
+    resetFilters();
+    setCurrentPage(1);
+  };
 
   const totalPages = Math.max(1, Math.ceil(filteredTasks.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -93,8 +99,8 @@ export function TasksPage() {
 
       <TaskFilters
         filters={filters}
-        onChange={updateFilter}
-        onReset={resetFilters}
+        onChange={handleFilterChange}
+        onReset={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         resultCount={filteredTasks.length}
       />
@@ -108,7 +114,7 @@ export function TasksPage() {
             title="No matching tasks"
             description="Try adjusting your search query or clearing the status and priority filters."
             action={
-              <Button variant="secondary" onClick={resetFilters}>
+              <Button variant="secondary" onClick={handleResetFilters}>
                 Clear filters
               </Button>
             }
