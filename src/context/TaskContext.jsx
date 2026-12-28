@@ -85,8 +85,46 @@ export function TaskProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    let cancelled = false;
+
+    const loadInitialTasks = async () => {
+      try {
+        const [tasksData, statsResult] = await Promise.allSettled([
+          taskService.getAll(),
+          taskService.getStats(),
+        ]);
+
+        if (tasksData.status === 'rejected') {
+          throw tasksData.reason;
+        }
+
+        if (!cancelled) {
+          setTasks(tasksData.value);
+          setServerStats(
+            statsResult.status === 'fulfilled' ? statsResult.value : null
+          );
+          setConnectionStatus('connected');
+          setLastSyncedAt(new Date());
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const message = err?.userMessage || extractErrorMessage(err);
+          setError(message);
+          setConnectionStatus('offline');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadInitialTasks();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const createTask = useCallback(
     async (payload) => {
