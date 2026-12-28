@@ -6,7 +6,6 @@ import {
   Clock,
   Pencil,
   Trash2,
-  User,
 } from 'lucide-react';
 import taskService from '../services/taskService';
 import { useTasks } from '../hooks/useTasks';
@@ -180,15 +179,6 @@ export function TaskDetailPage() {
               </div>
 
               <dl className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="flex items-center gap-2 text-slate-500">
-                    <User className="h-4 w-4" />
-                    Assignee
-                  </dt>
-                  <dd className="font-medium text-slate-900">
-                    {task.assignee || 'Unassigned'}
-                  </dd>
-                </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="flex items-center gap-2 text-slate-500">
                     <Calendar className="h-4 w-4" />

@@ -1,7 +1,20 @@
+function parseDateValue(value) {
+  if (!value) return null;
+
+  // Parse ISO LocalDate (YYYY-MM-DD) in local timezone to avoid UTC off-by-one shifts
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatDate(value) {
   if (!value) return 'No due date';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const date = parseDateValue(value);
+  if (!date) return String(value);
 
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -12,8 +25,8 @@ export function formatDate(value) {
 
 export function formatDateTime(value) {
   if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const date = parseDateValue(value);
+  if (!date) return String(value);
 
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -26,8 +39,11 @@ export function formatDateTime(value) {
 
 export function toDateInputValue(value) {
   if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+  const date = parseDateValue(value);
+  if (!date) {
     return typeof value === 'string' ? value.slice(0, 10) : '';
   }
   const year = date.getFullYear();
@@ -38,17 +54,10 @@ export function toDateInputValue(value) {
 
 export function isOverdue(task) {
   if (!task?.dueDate || task.status === 'COMPLETED') return false;
-  const due = new Date(task.dueDate);
-  if (Number.isNaN(due.getTime())) return false;
+  const due = parseDateValue(task.dueDate);
+  if (!due) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   due.setHours(0, 0, 0, 0);
   return due < today;
-}
-
-export function getInitials(name) {
-  if (!name || typeof name !== 'string') return 'U';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }

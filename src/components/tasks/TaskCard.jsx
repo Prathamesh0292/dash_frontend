@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, Pencil, Trash2 } from 'lucide-react';
 import { STATUS_OPTIONS } from '../../utils/constants';
-import { formatDate, getInitials, isOverdue } from '../../utils/formatters';
+import { formatDate, isOverdue } from '../../utils/formatters';
 import { PriorityBadge } from './TaskBadges';
 
 export function TaskCard({ task, onEdit, onDelete, onStatusChange }) {
@@ -53,15 +53,6 @@ export function TaskCard({ task, onEdit, onDelete, onStatusChange }) {
           <Calendar className="h-3 w-3" />
           {formatDate(task.dueDate)}
         </span>
-
-        {task.assignee && (
-          <span
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-700"
-            title={task.assignee}
-          >
-            {getInitials(task.assignee)}
-          </span>
-        )}
       </div>
 
       <div className="mt-3">

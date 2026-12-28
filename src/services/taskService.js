@@ -4,8 +4,8 @@ import { TASK_PRIORITY, TASK_STATUS } from '../utils/constants';
 const TASKS_ENDPOINT = '/api/tasks';
 
 /**
- * Normalizes a task DTO from common Spring Boot response shapes
- * so the UI always works with consistent fields.
+ * Normalizes a TaskResponse DTO from the Spring Boot backend.
+ * Backend shape: { id, title, description, status, priority, dueDate, createdAt, updatedAt }
  */
 export function normalizeTask(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -19,15 +19,35 @@ export function normalizeTask(raw) {
     : TASK_PRIORITY.MEDIUM;
 
   return {
-    id: raw.id ?? raw._id,
+    id: raw.id,
     title: raw.title ?? 'Untitled task',
     description: raw.description ?? '',
     status,
     priority,
-    dueDate: raw.dueDate ?? raw.due_date ?? '',
-    assignee: raw.assignee ?? raw.owner ?? '',
-    createdAt: raw.createdAt ?? raw.created_at ?? null,
-    updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
+    dueDate: raw.dueDate ?? '',
+    createdAt: raw.createdAt ?? null,
+    updatedAt: raw.updatedAt ?? null,
+  };
+}
+
+/**
+ * Normalizes a TaskStatsResponse DTO from GET /api/tasks/stats.
+ * Backend shape: { totalTasks, pendingTasks, inProgressTasks, completedTasks,
+ *   overdueTasks, highPriorityTasks, mediumPriorityTasks, lowPriorityTasks, completionRate }
+ */
+export function normalizeStats(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  return {
+    total: Number(raw.totalTasks ?? 0),
+    pending: Number(raw.pendingTasks ?? 0),
+    inProgress: Number(raw.inProgressTasks ?? 0),
+    completed: Number(raw.completedTasks ?? 0),
+    overdue: Number(raw.overdueTasks ?? 0),
+    highPriority: Number(raw.highPriorityTasks ?? 0),
+    mediumPriority: Number(raw.mediumPriorityTasks ?? 0),
+    lowPriority: Number(raw.lowPriorityTasks ?? 0),
+    completionRate: Math.round(Number(raw.completionRate ?? 0)),
   };
 }
 
@@ -49,14 +69,18 @@ function cleanParams(params = {}) {
   return result;
 }
 
+/**
+ * Builds a TaskRequest payload matching the Spring Boot backend DTO.
+ * Backend shape: { title, description, status, priority, dueDate }
+ */
 export function buildTaskPayload(input) {
+  const description = input.description?.trim() ?? '';
   return {
     title: input.title?.trim() ?? '',
-    description: input.description?.trim() ?? '',
+    description: description || null,
     status: input.status || TASK_STATUS.PENDING,
     priority: input.priority || TASK_PRIORITY.MEDIUM,
     dueDate: input.dueDate || null,
-    assignee: input.assignee?.trim() || null,
   };
 }
 
@@ -86,20 +110,12 @@ export const taskService = {
     return normalizeTask(response.data);
   },
 
-  async updateStatus(id, status, existingTask = null) {
-    try {
-      const response = await apiClient.patch(
-        `${TASKS_ENDPOINT}/${encodeURIComponent(id)}/status`,
-        { status }
-      );
-      return normalizeTask(response.data);
-    } catch (error) {
-      const statusCode = error?.response?.status;
-      if ((statusCode === 404 || statusCode === 405) && existingTask) {
-        return this.update(id, { ...existingTask, status });
-      }
-      throw error;
-    }
+  async updateStatus(id, status) {
+    const response = await apiClient.patch(
+      `${TASKS_ENDPOINT}/${encodeURIComponent(id)}/status`,
+      { status }
+    );
+    return normalizeTask(response.data);
   },
 
   async remove(id) {
@@ -109,7 +125,7 @@ export const taskService = {
 
   async getStats() {
     const response = await apiClient.get(`${TASKS_ENDPOINT}/stats`);
-    return response.data;
+    return normalizeStats(response.data);
   },
 };
 

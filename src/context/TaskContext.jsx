@@ -32,11 +32,24 @@ function computeStats(tasks) {
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
+  const [serverStats, setServerStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false);
   const [error, setError] = useState(null);
   const [connectionStatus, setConnectionStatus] = useState('checking'); // checking | connected | offline
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+
+  const refreshStats = useCallback(async () => {
+    try {
+      const statsData = await taskService.getStats();
+      if (statsData) {
+        setServerStats(statsData);
+      }
+    } catch {
+      // Fall back to locally computed stats when stats endpoint is unavailable
+      setServerStats(null);
+    }
+  }, []);
 
   const fetchTasks = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -45,11 +58,20 @@ export function TaskProvider({ children }) {
     setError(null);
 
     try {
-      const data = await taskService.getAll();
-      setTasks(data);
+      const [tasksData, statsResult] = await Promise.allSettled([
+        taskService.getAll(),
+        taskService.getStats(),
+      ]);
+
+      if (tasksData.status === 'rejected') {
+        throw tasksData.reason;
+      }
+
+      setTasks(tasksData.value);
+      setServerStats(statsResult.status === 'fulfilled' ? statsResult.value : null);
       setConnectionStatus('connected');
       setLastSyncedAt(new Date());
-      return data;
+      return tasksData.value;
     } catch (err) {
       const message = err?.userMessage || extractErrorMessage(err);
       setError(message);
@@ -63,40 +85,86 @@ export function TaskProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    let cancelled = false;
 
-  const createTask = useCallback(async (payload) => {
-    setMutating(true);
-    try {
-      const created = await taskService.create(payload);
-      if (created) {
-        setTasks((prev) => [created, ...prev]);
-        setConnectionStatus('connected');
-        setLastSyncedAt(new Date());
+    const loadInitialTasks = async () => {
+      try {
+        const [tasksData, statsResult] = await Promise.allSettled([
+          taskService.getAll(),
+          taskService.getStats(),
+        ]);
+
+        if (tasksData.status === 'rejected') {
+          throw tasksData.reason;
+        }
+
+        if (!cancelled) {
+          setTasks(tasksData.value);
+          setServerStats(
+            statsResult.status === 'fulfilled' ? statsResult.value : null
+          );
+          setConnectionStatus('connected');
+          setLastSyncedAt(new Date());
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const message = err?.userMessage || extractErrorMessage(err);
+          setError(message);
+          setConnectionStatus('offline');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-      return created;
-    } finally {
-      setMutating(false);
-    }
+    };
+
+    loadInitialTasks();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const updateTask = useCallback(async (id, payload) => {
-    setMutating(true);
-    try {
-      const updated = await taskService.update(id, payload);
-      if (updated) {
-        setTasks((prev) =>
-          prev.map((item) => (String(item.id) === String(id) ? updated : item))
-        );
-        setConnectionStatus('connected');
-        setLastSyncedAt(new Date());
+  const createTask = useCallback(
+    async (payload) => {
+      setMutating(true);
+      try {
+        const created = await taskService.create(payload);
+        if (created) {
+          setTasks((prev) => [created, ...prev]);
+          setConnectionStatus('connected');
+          setLastSyncedAt(new Date());
+          refreshStats();
+        }
+        return created;
+      } finally {
+        setMutating(false);
       }
-      return updated;
-    } finally {
-      setMutating(false);
-    }
-  }, []);
+    },
+    [refreshStats]
+  );
+
+  const updateTask = useCallback(
+    async (id, payload) => {
+      setMutating(true);
+      try {
+        const updated = await taskService.update(id, payload);
+        if (updated) {
+          setTasks((prev) =>
+            prev.map((item) => (String(item.id) === String(id) ? updated : item))
+          );
+          setConnectionStatus('connected');
+          setLastSyncedAt(new Date());
+          refreshStats();
+        }
+        return updated;
+      } finally {
+        setMutating(false);
+      }
+    },
+    [refreshStats]
+  );
 
   const updateTaskStatus = useCallback(
     async (id, status) => {
@@ -111,9 +179,10 @@ export function TaskProvider({ children }) {
             : item
         )
       );
+      setServerStats(null);
 
       try {
-        const updated = await taskService.updateStatus(id, status, existing);
+        const updated = await taskService.updateStatus(id, status);
         if (updated) {
           setTasks((prev) =>
             prev.map((item) => (String(item.id) === String(id) ? updated : item))
@@ -121,32 +190,38 @@ export function TaskProvider({ children }) {
         }
         setConnectionStatus('connected');
         setLastSyncedAt(new Date());
+        refreshStats();
         return updated;
       } catch (err) {
         // Rollback optimistic change
         setTasks((prev) =>
           prev.map((item) => (String(item.id) === String(id) ? existing : item))
         );
+        refreshStats();
         throw err;
       }
     },
-    [tasks]
+    [tasks, refreshStats]
   );
 
-  const deleteTask = useCallback(async (id) => {
-    setMutating(true);
-    try {
-      await taskService.remove(id);
-      setTasks((prev) => prev.filter((item) => String(item.id) !== String(id)));
-      setConnectionStatus('connected');
-      setLastSyncedAt(new Date());
-      return true;
-    } finally {
-      setMutating(false);
-    }
-  }, []);
+  const deleteTask = useCallback(
+    async (id) => {
+      setMutating(true);
+      try {
+        await taskService.remove(id);
+        setTasks((prev) => prev.filter((item) => String(item.id) !== String(id)));
+        setConnectionStatus('connected');
+        setLastSyncedAt(new Date());
+        refreshStats();
+        return true;
+      } finally {
+        setMutating(false);
+      }
+    },
+    [refreshStats]
+  );
 
-  const stats = useMemo(() => computeStats(tasks), [tasks]);
+  const stats = useMemo(() => serverStats || computeStats(tasks), [serverStats, tasks]);
 
   const value = useMemo(
     () => ({

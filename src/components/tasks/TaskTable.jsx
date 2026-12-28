@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, Eye, Pencil, Trash2 } from 'lucide-react';
 import { STATUS_OPTIONS } from '../../utils/constants';
-import { formatDate, getInitials, isOverdue } from '../../utils/formatters';
+import { formatDate, isOverdue } from '../../utils/formatters';
 import { PriorityBadge } from './TaskBadges';
 
 export function TaskTable({ tasks, onEdit, onDelete, onStatusChange }) {
@@ -18,9 +18,6 @@ export function TaskTable({ tasks, onEdit, onDelete, onStatusChange }) {
             </th>
             <th className="px-4 py-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Priority
-            </th>
-            <th className="px-4 py-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Assignee
             </th>
             <th className="px-4 py-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Due Date
@@ -67,20 +64,6 @@ export function TaskTable({ tasks, onEdit, onDelete, onStatusChange }) {
                 </td>
                 <td className="px-4 py-4">
                   <PriorityBadge priority={task.priority} />
-                </td>
-                <td className="px-4 py-4">
-                  {task.assignee ? (
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-700">
-                        {getInitials(task.assignee)}
-                      </span>
-                      <span className="truncate text-sm text-slate-700">
-                        {task.assignee}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-400">Unassigned</span>
-                  )}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap">
                   <span
