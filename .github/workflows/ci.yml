@@ -37,4 +37,4 @@ jobs:
         run: npm run build
 
       - name: Build frontend Docker image
-        run: docker build -t frontend ./dash_frontend
+        run: docker build -t frontend .
