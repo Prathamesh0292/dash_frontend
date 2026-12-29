@@ -37,4 +37,4 @@ Thumbs.db
 # Testing
 playwright-report
 test-results
-.scannerwork
+.scannerwork.env.development
